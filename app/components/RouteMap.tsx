@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, LocateFixed, MapPin, Route, Search } from "lucide-react";
 
 type Place = { name: string; lat: number; lon: number; type?: string };
-type RouteInfo = { distance_km: number; duration_min: number; source: string };
+type RouteStep = { instruction: string; road: string; distance_m: number; duration_min: number; type: string; modifier: string };\ntype Blackspot = { name: string; area: string; road: string; lat: number; lon: number; accidents: number; fatalities: number; distance_from_route_km: number };\ntype RouteInfo = { distance_km: number; duration_min: number; source: string };
 
 declare global {
   interface Window { L: any }
@@ -17,7 +17,7 @@ export default function RouteMap() {
   const map = useRef<any>(null);
   const routeLayer = useRef<any>(null);
   const startMarker = useRef<any>(null);
-  const endMarker = useRef<any>(null);
+  const endMarker = useRef<any>(null);\n  const blackspotLayer = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
   const [fromText, setFromText] = useState("");
   const [toText, setToText] = useState("");
@@ -29,7 +29,7 @@ export default function RouteMap() {
   const [searching, setSearching] = useState(false);
   const [routing, setRouting] = useState(false);
   const [message, setMessage] = useState("");
-  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);\n  const [steps, setSteps] = useState<RouteStep[]>([]);\n  const [blackspots, setBlackspots] = useState<Blackspot[]>([]);
 
   useEffect(() => {
     if (!mapElement.current) return;
@@ -131,7 +131,7 @@ export default function RouteMap() {
       const L = window.L;
       if (routeLayer.current) map.current.removeLayer(routeLayer.current);
       if (startMarker.current) map.current.removeLayer(startMarker.current);
-      if (endMarker.current) map.current.removeLayer(endMarker.current);
+      if (endMarker.current) map.current.removeLayer(endMarker.current);\n      if (blackspotLayer.current) map.current.removeLayer(blackspotLayer.current);
       routeLayer.current = L.geoJSON(data.geometry, {
         style: { color: "#087f73", weight: 6, opacity: 0.88, lineCap: "round", lineJoin: "round" },
       }).addTo(map.current);
@@ -145,8 +145,25 @@ export default function RouteMap() {
       endMarker.current = L.circleMarker([toPlace.lat, toPlace.lon], {
         radius: 9, color: "#ffffff", weight: 3, fillColor: "#e18a45", fillOpacity: 1,
       }).bindPopup(endPopup).addTo(map.current);
+      blackspotLayer.current = L.layerGroup().addTo(map.current);
+      const mappedBlackspots: Blackspot[] = data.blackspots || [];
+      mappedBlackspots.forEach((spot) => {
+        const popup = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = spot.name;
+        const detail = document.createElement("div");
+        detail.textContent = `${spot.area} · ${spot.road}`;
+        const count = document.createElement("div");
+        count.textContent = `2021–2023: ${spot.accidents} reported accidents, ${spot.fatalities} fatalities`;
+        popup.append(title, detail, count);
+        L.circleMarker([spot.lat, spot.lon], {
+          radius: 8, color: "#ffffff", weight: 2, fillColor: "#d33b36", fillOpacity: 0.95,
+        }).bindPopup(popup).addTo(blackspotLayer.current);
+      });
       map.current.fitBounds(routeLayer.current.getBounds(), { padding: [35, 35] });
       setRouteInfo({ distance_km: data.distance_km, duration_min: data.duration_min, source: data.source });
+      setSteps(data.steps || []);
+      setBlackspots(mappedBlackspots);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Route lookup failed.");
     } finally {
@@ -184,10 +201,15 @@ export default function RouteMap() {
           <div className="route-actions"><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
           {!message && !routeInfo && <div className="route-message">Search and select both the starting point and destination first.</div>}{message && <div className="route-message">{message}</div>}
           {routeInfo && <div className="route-summary"><div><small>ROAD DISTANCE</small><b>{routeInfo.distance_km} km</b></div><div><small>ESTIMATED DRIVE</small><b>{routeInfo.duration_min >= 60 ? `${Math.floor(routeInfo.duration_min / 60)}h ${routeInfo.duration_min % 60}m` : `${routeInfo.duration_min} min`}</b></div><span>Route data: {routeInfo.source}</span></div>}
+          {routeInfo && <div className="route-legend"><span><i className="legend-route"/> Driving route</span><span><i className="legend-blackspot"/> Official accident blackspot</span><span><i className="legend-start"/> Start / destination</span></div>}
+          {routeInfo && <div className="route-details-grid">
+            <div className="route-directions"><h3>Turn-by-turn directions</h3>{steps.length ? <ol>{steps.map((step, index) => <li key={index}><b>{step.instruction}</b><small>{step.road} · {step.distance_m >= 1000 ? `${(step.distance_m / 1000).toFixed(1)} km` : `${step.distance_m} m`}</small></li>)}</ol> : <p>Detailed directions are not available for this route.</p>}</div>
+            <div className="route-blackspots"><h3>Accident-prone blackspots near this route <span>{blackspots.length}</span></h3>{blackspots.length ? <ul>{blackspots.map((spot) => <li key={spot.name}><b>{spot.name}</b><small>{spot.area} · {spot.distance_from_route_km} km from route</small><small>{spot.accidents} accidents · {spot.fatalities} fatalities (2021–2023)</small></li>)}</ul> : <p>No official blackspots from the loaded report were found within 5 km of this route.</p>}</div>
+          </div>}
         </div>
         <div className="route-map-wrap"><div ref={mapElement} className="route-map" aria-label="Interactive road map"/></div>
       </div>
-      <div className="map-note"><MapPin size={16}/><p><b>About accident markers:</b> The currently connected accident dataset has highway location codes and chainage values, but no verified GPS coordinates. This map therefore displays real mapped roads and selected places, not invented accident pins. Verified accident coordinates can be added when an authoritative location source is available.</p></div>
+      <div className="map-note"><MapPin size={16}/><p><b>Accident marker data:</b> Red markers show officially published Maharashtra Highway Traffic Police blackspots for 2021–2023, only where verified coordinates fall within 5 km of the selected route. These are historical high-accident locations, not live crash alerts or a complete list of every accident. Source: Maharashtra Black Spot Report 2021–2023.</p></div>
       <p className="map-attribution">Map © OpenStreetMap contributors · Place search: Nominatim · Driving route: OSRM</p>
     </section>
   );
