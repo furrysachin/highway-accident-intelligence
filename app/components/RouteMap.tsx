@@ -247,7 +247,7 @@ export default function RouteMap() {
         </div>
         <div className="route-map-wrap"><div ref={mapElement} className="route-map" aria-label="Interactive road map"/></div>
       </div>
-      <div className="map-note"><MapPin size={16}/><p><b>Accident marker data:</b> Red markers show officially published Maharashtra Highway Traffic Police blackspots for 2021–2023, only where verified coordinates fall within 5 km of the selected route. These are historical high-accident locations, not live crash alerts or a complete list of every accident. Source: Maharashtra Black Spot Report 2021–2023.</p></div>
+      <div className="map-note"><MapPin size={16}/><p><b>Accident marker data:</b> Red markers show officially published Maharashtra Highway Traffic Police blackspots for 2021–2023, only where verified coordinates fall within 5 km of the selected route. These are historical high-accident locations, not live crash alerts or a complete list of every accident. Source: <a href="https://cdnbbsr.s3waas.gov.in/s35dec707028b05bcbd3a1db5640f842c5/uploads/2025/01/202501241645153799.pdf" target="_blank" rel="noreferrer">Maharashtra Black Spot Report 2021–2023</a>.</p></div>
       <p className="map-attribution">Map © OpenStreetMap contributors · Place search: Nominatim · Driving route: OSRM</p>
     </section>
   );
