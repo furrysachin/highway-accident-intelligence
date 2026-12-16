@@ -128,6 +128,7 @@ export default function RouteMap() {
   }
 
   function choosePlace(which: "from" | "to", place: Place) {
+    clearRouteDisplay();
     if (which === "from") {
       setFromPlace(place);
       setFromText(place.name.split(",").slice(0, 3).join(","));
@@ -152,7 +153,7 @@ export default function RouteMap() {
     }
     setRouting(true);
     setMessage("");
-    setRouteInfo(null);
+    clearRouteDisplay();
     try {
       const params = new URLSearchParams({
         start_lat: String(fromPlace.lat), start_lon: String(fromPlace.lon),
