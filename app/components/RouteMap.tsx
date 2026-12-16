@@ -10,7 +10,7 @@ declare global {
   interface Window { L: any }
 }
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://highway-accident-intelligence-api.onrender.com").replace(/\/$/, "");
 
 export default function RouteMap() {
   const mapElement = useRef<HTMLDivElement>(null);
