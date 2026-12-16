@@ -29,6 +29,14 @@ MAHARASHTRA_BLACKSPOTS = [
     {"name": "Old Mumbai Pune Highway, Kolkhe", "area": "Panvel, Navi Mumbai", "road": "NH-4", "lat": 18.96516, "lon": 73.14013, "accidents": 11, "fatalities": 6},
     {"name": "Shivshambho Naka Signal", "area": "Panvel, Navi Mumbai", "road": "NH-4", "lat": 18.97911, "lon": 73.11634, "accidents": 6, "fatalities": 4},
     {"name": "Khidukpada, Mumbra to Panvel", "area": "Kalamboli, Navi Mumbai", "road": "NH-4", "lat": 19.0398461, "lon": 73.1050985, "accidents": 7, "fatalities": 2},
+    {"name": "Navale Bridge", "area": "Sinhgad Road, Pune", "road": "NH-04", "lat": 18.452798, "lon": 73.828639, "accidents": 22, "fatalities": 13},
+    {"name": "Selfy Point, Narhe", "area": "Pune", "road": "NH-04", "lat": 18.452798, "lon": 73.8286639, "accidents": 14, "fatalities": 8},
+    {"name": "Katraj Chowk", "area": "Pune", "road": "NH-04", "lat": 18.44825, "lon": 73.85854, "accidents": 6, "fatalities": 2},
+    {"name": "Dari Pool", "area": "Pune", "road": "NH-04", "lat": 18.433057, "lon": 73.838033, "accidents": 18, "fatalities": 18},
+    {"name": "Katraj New Tunnel", "area": "Pune", "road": "NH-04", "lat": 18.433196, "lon": 73.838035, "accidents": 12, "fatalities": 10},
+    {"name": "Mai Mangeshkar Hospital", "area": "Warje, Pune", "road": "NH-04", "lat": 18.48519, "lon": 73.79975, "accidents": 10, "fatalities": 5},
+    {"name": "Mutha River Bridge", "area": "Warje, Pune", "road": "NH-04", "lat": 18.48329, "lon": 73.8011, "accidents": 7, "fatalities": 5},
+    {"name": "Dukkar Khind", "area": "Warje, Pune", "road": "NH-04", "lat": 18.57773, "lon": 73.76489, "accidents": 9, "fatalities": 5},
 ]
 
 def distance_to_route_m(point_lat: float, point_lon: float, coordinates: list) -> float:
