@@ -13,6 +13,22 @@ declare global {
 }
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://highway-accident-intelligence-api.onrender.com").replace(/\/$/, "");
+function simplifyRouteSteps(steps: RouteStep[]): RouteStep[] {
+  const result: RouteStep[] = [];
+  for (const step of steps) {
+    const previous = result[result.length - 1];
+    const sameRoad = previous && previous.road.trim().toLowerCase() === step.road.trim().toLowerCase();
+    const lowValueContinuation = step.type === "continue" || step.type === "new name";
+    if (sameRoad && lowValueContinuation) {
+      previous.distance_m += step.distance_m;
+      previous.duration_min += step.duration_min;
+      continue;
+    }
+    result.push({ ...step });
+  }
+  return result;
+}
+
 
 export default function RouteMap() {
   const mapElement = useRef<HTMLDivElement>(null);
@@ -35,6 +51,17 @@ export default function RouteMap() {
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
   const [steps, setSteps] = useState<RouteStep[]>([]);
   const [blackspots, setBlackspots] = useState<Blackspot[]>([]);
+  const displaySteps = simplifyRouteSteps(steps);
+  const blackspotRoads = Array.from(blackspots.reduce((groups, spot) => {
+    const key = spot.road || "Road not identified";
+    const current = groups.get(key) || { road: key, locations: 0, accidents: 0, fatalities: 0 };
+    current.locations += 1;
+    current.accidents += spot.accidents;
+    current.fatalities += spot.fatalities;
+    groups.set(key, current);
+    return groups;
+  }, new Map<string, { road: string; locations: number; accidents: number; fatalities: number }>()).values());
+
 
   useEffect(() => {
     if (!mapElement.current) return;
@@ -257,8 +284,8 @@ export default function RouteMap() {
           {routeInfo && <div className="route-summary"><div><small>ROAD DISTANCE</small><b>{routeInfo.distance_km} km</b></div><div><small>ESTIMATED DRIVE</small><b>{routeInfo.duration_min >= 60 ? `${Math.floor(routeInfo.duration_min / 60)}h ${routeInfo.duration_min % 60}m` : `${routeInfo.duration_min} min`}</b></div><span>Route data: {routeInfo.source}</span></div>}
           {routeInfo && <div className="route-legend"><span><i className="legend-route"/> Driving route</span><span><i className="legend-blackspot"/> Official accident blackspot</span><span><i className="legend-start"/> Start / destination</span></div>}
           {routeInfo && <div className="route-details-grid">
-            <div className="route-directions"><h3>Turn-by-turn directions</h3>{steps.length ? <ol>{steps.map((step, index) => <li key={index}><b>{step.instruction}</b><small>{step.road} · {step.distance_m >= 1000 ? `${(step.distance_m / 1000).toFixed(1)} km` : `${step.distance_m} m`}</small></li>)}</ol> : <p>Detailed directions are not available for this route.</p>}</div>
-            <div className="route-blackspots"><h3>Official Maharashtra blackspots within 5 km <span aria-label={`${blackspots.length} blackspots`}>{blackspots.length}</span></h3>{blackspots.length ? <ul>{blackspots.map((spot) => <li key={spot.name}><b>{spot.name}</b><small>{spot.area} · {spot.distance_from_route_km} km from route</small><small>{spot.accidents} accidents · {spot.fatalities} fatalities (2021–2023)</small></li>)}</ul> : <p>No matching blackspots from the Maharashtra 2021–2023 report were found within 5 km. This does not mean the route has had zero accidents; this report does not cover every Indian road or every accident.</p>}</div>
+            <div className="route-directions"><h3>Turn-by-turn directions</h3>{displaySteps.length ? <ol>{displaySteps.map((step, index) => <li key={index}><b>{step.instruction}</b><small>{step.road} · {step.distance_m >= 1000 ? `${(step.distance_m / 1000).toFixed(1)} km` : `${step.distance_m} m`}</small></li>)}</ol> : <p>Detailed directions are not available for this route.</p>}</div>
+            <div className="route-blackspots"><h3>Verified accident blackspots near this route <span aria-label={`${blackspots.length} blackspots`}>{blackspots.length}</span></h3>{blackspots.length ? <><p>Road-wise figures below are totals reported at the listed Maharashtra blackspot locations within 5 km of this route (2021–2023), not a count of every crash on the road.</p><ul>{blackspotRoads.map((road) => <li key={road.road}><b>{road.road}</b><small>{road.locations} listed blackspot location(s)</small><small>{road.accidents} reported accidents · {road.fatalities} fatalities at these locations</small></li>)}</ul><ul>{blackspots.map((spot) => <li key={spot.name}><b>{spot.name}</b><small>{spot.area} · {spot.distance_from_route_km} km from route · {spot.road}</small><small>{spot.accidents} accidents · {spot.fatalities} fatalities (2021–2023)</small></li>)}</ul></> : <p>No matching location from the available Maharashtra Highway Traffic Police 2021–2023 blackspot report was found within 5 km. Accident counts for other states and roads are not available in this report; this must not be read as zero accidents.</p>}</div>
           </div>}
         </div>
         <div className="route-map-wrap"><div ref={mapElement} className="route-map" aria-label="Interactive road map"/></div>
