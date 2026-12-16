@@ -78,10 +78,9 @@
 @media(max-width:700px){
  .route-section{padding-top:60px}
  .route-controls{padding:16px}
- .route-search-row{grid-template-columns:1fr 36px;gap:10px}
- .route-input-wrap:first-child{grid-column:1 / -1}
- .route-input-wrap:last-child{grid-column:1 / -1}
- .swap-route{grid-row:2;grid-column:2;justify-self:end;margin:0}
+ .route-search-row{grid-template-columns:1fr;gap:10px}
+ .route-input-wrap:first-child,.route-input-wrap:last-child{grid-column:1}
+ .swap-route{grid-row:auto;grid-column:1;justify-self:center;margin:0;transform:rotate(90deg)}
  .route-actions{align-items:flex-start;flex-direction:column;gap:10px}
  .route-summary{gap:16px;flex-wrap:wrap}
  .route-summary>span{width:100%;margin-left:0}
