@@ -67,7 +67,8 @@ def predict(request: PredictionRequest):
         if column == CHAINAGE:
             row[column] = pd.to_numeric(row[column], errors="coerce")
         else:
-            row[column] = row[column].astype("string")
+            row[column] = row[column].astype(object)
+    row = row.where(pd.notna(row), float("nan"))
     prediction = str(model.predict(row)[0])
     response = {
         "predicted_severity_class": prediction,
