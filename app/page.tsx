@@ -36,16 +36,21 @@ export default function Home() {
       setLoading(false);
       return;
     }
-    Promise.all([
-      fetch(`${API_URL}/health`).then((r) => { if (!r.ok) throw new Error("API health check failed"); return r.json(); }),
-      fetch(`${API_URL}/metadata`).then((r) => { if (!r.ok) throw new Error("Model metadata is not ready. Check the Render deployment logs."); return r.json(); }),
-    ]).then(([h, m]) => {
-      setHealth(h);
-      setMeta(m);
-      const initial: Record<string, string> = {};
-      (m.feature_columns || []).forEach((column: string) => { initial[column] = column === "Accident_Location_A_Chainage_km" ? "100" : ""; });
-      setValues(initial);
-    }).catch((e) => setError(e.message || "Could not connect to the ML API."))
+    // Load metadata independently: a blocked health probe must not prevent the UI from loading.
+    fetch(`${API_URL}/health`)
+      .then((r) => { if (!r.ok) throw new Error("API health check failed"); return r.json(); })
+      .then(setHealth)
+      .catch(() => setHealth(null));
+
+    fetch(`${API_URL}/metadata`)
+      .then((r) => { if (!r.ok) throw new Error("Model metadata is not ready. Check the Render deployment logs."); return r.json(); })
+      .then((m) => {
+        setMeta(m);
+        const initial: Record<string, string> = {};
+        (m.feature_columns || []).forEach((column: string) => { initial[column] = column === "Accident_Location_A_Chainage_km" ? "100" : ""; });
+        setValues(initial);
+      })
+      .catch((e) => setError(e.message || "Could not connect to the ML API."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -98,7 +103,7 @@ export default function Home() {
       </section>
 
       <section className="status-strip shell">
-        <div className="status-left"><span className={health?.model_ready ? "status-dot good" : "status-dot"}/><span>{loading ? "Connecting to model service…" : health?.model_ready ? "ML API connected · Model ready" : "Model service not connected"}</span></div>
+        <div className="status-left"><span className={health?.model_ready ? "status-dot good" : "status-dot"}/><span>{loading ? "Connecting to model service…" : meta ? (health?.model_ready ? "ML API connected · Model ready" : "ML API reachable · Metadata loaded") : "Model service not connected"}</span></div>
         <span className="status-note">{API_URL ? "Render API" : "Backend URL pending configuration"}</span>
       </section>
 
@@ -128,7 +133,7 @@ export default function Home() {
           <form className="predict-form" onSubmit={runPrediction}>
             <div className="form-top"><div><b>Accident record inputs</b><small>Fill available fields; unknown values can be left blank.</small></div><span>{meta?.feature_columns.length ?? 0} features</span></div>
             {meta ? <div className="field-grid">{meta.feature_columns.map((column) => <label key={column}><span>{pretty(column)}</span><input type={column === "Accident_Location_A_Chainage_km" ? "number" : "text"} step={column === "Accident_Location_A_Chainage_km" ? "any" : undefined} value={values[column] ?? ""} onChange={(e) => setValues((old) => ({...old, [column]: e.target.value}))} placeholder={column === "Accident_Location_A_Chainage_km" ? "e.g. 120.5" : "Enter source code or value"}/></label>)}</div> : <div className="form-placeholder">{loading ? "Waiting for the backend model…" : "Prediction form appears after the ML API is connected."}</div>}
-            <button className="btn-primary submit-btn" type="submit" disabled={!meta || predicting || !health?.model_ready}>{predicting ? <><Loader2 className="spin"/> Estimating…</> : <>Estimate severity class <ArrowUpRight size={16}/></>}</button>
+            <button className="btn-primary submit-btn" type="submit" disabled={!meta || predicting}>{predicting ? <><Loader2 className="spin"/> Estimating…</> : <>Estimate severity class <ArrowUpRight size={16}/></>}</button>
             {prediction && <div className="prediction-result"><small>ESTIMATED SOURCE SEVERITY CLASS</small><strong>{prediction.predicted_severity_class}</strong><p>{prediction.interpretation}</p>{prediction.class_probabilities && <div className="prob-list">{Object.entries(prediction.class_probabilities).sort((a,b) => b[1]-a[1]).map(([label, probability]) => <div className="prob-row" key={label}><span>Class {label}</span><div><i style={{width: `${probability*100}%`}}/></div><b>{(probability*100).toFixed(1)}%</b></div>)}</div>}</div>}
           </form>
         </div>
