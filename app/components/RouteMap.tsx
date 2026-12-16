@@ -135,12 +135,16 @@ export default function RouteMap() {
       routeLayer.current = L.geoJSON(data.geometry, {
         style: { color: "#087f73", weight: 6, opacity: 0.88, lineCap: "round", lineJoin: "round" },
       }).addTo(map.current);
+      const startPopup = document.createElement("div");
+      startPopup.textContent = `Start: ${fromPlace.name}`;
+      const endPopup = document.createElement("div");
+      endPopup.textContent = `Destination: ${toPlace.name}`;
       startMarker.current = L.circleMarker([fromPlace.lat, fromPlace.lon], {
         radius: 9, color: "#ffffff", weight: 3, fillColor: "#15966f", fillOpacity: 1,
-      }).bindPopup(`<strong>Start</strong><br/>${fromPlace.name}`).addTo(map.current);
+      }).bindPopup(startPopup).addTo(map.current);
       endMarker.current = L.circleMarker([toPlace.lat, toPlace.lon], {
         radius: 9, color: "#ffffff", weight: 3, fillColor: "#e18a45", fillOpacity: 1,
-      }).bindPopup(`<strong>Destination</strong><br/>${toPlace.name}`).addTo(map.current);
+      }).bindPopup(endPopup).addTo(map.current);
       map.current.fitBounds(routeLayer.current.getBounds(), { padding: [35, 35] });
       setRouteInfo({ distance_km: data.distance_km, duration_min: data.duration_min, source: data.source });
     } catch (error) {
