@@ -181,8 +181,8 @@ export default function RouteMap() {
               {activeSearch === "to" && toPlaces.length > 0 && <div className="place-results">{toPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("to", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
           </div>
-          <div className="route-actions"><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
-          {message && <div className="route-message">{message}</div>}
+          <div className="route-actions"><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
+          {!message && !routeInfo && <div className="route-message">Search and select both the starting point and destination first.</div>}{message && <div className="route-message">{message}</div>}
           {routeInfo && <div className="route-summary"><div><small>ROAD DISTANCE</small><b>{routeInfo.distance_km} km</b></div><div><small>ESTIMATED DRIVE</small><b>{routeInfo.duration_min >= 60 ? `${Math.floor(routeInfo.duration_min / 60)}h ${routeInfo.duration_min % 60}m` : `${routeInfo.duration_min} min`}</b></div><span>Route data: {routeInfo.source}</span></div>}
         </div>
         <div className="route-map-wrap"><div ref={mapElement} className="route-map" aria-label="Interactive road map"/></div>
