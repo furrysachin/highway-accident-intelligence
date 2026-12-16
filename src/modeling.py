@@ -29,7 +29,10 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     # Numeric codes are categorical labels, not continuous measurements.
     categorical = [c for c in X.columns if c != "Accident_Location_A_Chainage_km"]
     for col in categorical:
-        X[col] = X[col].astype("string")
+        # Use plain object dtype with numpy NaN; pandas StringDtype uses pd.NA,
+        # which older sklearn SimpleImputer versions cannot safely evaluate.
+        X[col] = X[col].astype(object)
+    X = X.where(pd.notna(X), np.nan)
     if "Accident_Location_A_Chainage_km" in X:
         X["Accident_Location_A_Chainage_km"] = pd.to_numeric(
             X["Accident_Location_A_Chainage_km"], errors="coerce"
