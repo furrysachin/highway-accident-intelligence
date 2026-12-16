@@ -86,3 +86,25 @@
  .route-summary>span{width:100%;margin-left:0}
  .route-map{height:430px}
 }
+
+
+.route-legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:13px;color:#62766d;font-size:10px}
+.route-legend span{display:flex;align-items:center;gap:7px}
+.route-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.legend-route{background:#087f73}
+.legend-blackspot{background:#d33b36}
+.legend-start{background:#15966f;border:2px solid #e18a45}
+.route-details-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;margin-top:18px}
+.route-directions,.route-blackspots{min-width:0;border:1px solid #e3ebe5;border-radius:12px;padding:16px;background:#fbfdfb}
+.route-directions h3,.route-blackspots h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:800 14px Manrope;color:#24453c}
+.route-blackspots h3 span{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:20px;background:#fde9e7;color:#b3332f;font-size:10px}
+.route-directions ol,.route-blackspots ul{margin:0;padding:0;list-style:none;max-height:310px;overflow:auto}
+.route-directions li,.route-blackspots li{position:relative;padding:10px 8px 10px 30px;border-top:1px solid #edf1ee}
+.route-directions li:before{content:attr(value);position:absolute;left:5px;top:12px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#e7f3ed;color:#16735f;font-size:9px;font-weight:800}
+.route-directions li b,.route-blackspots li b{display:block;font-size:11px;color:#36564b}
+.route-directions li small,.route-blackspots li small{display:block;margin-top:4px;font-size:9px;line-height:1.5;color:#84928c}
+.route-blackspots li{padding-left:14px}
+.route-blackspots li:before{content:"";position:absolute;left:0;top:15px;width:7px;height:7px;border-radius:50%;background:#d33b36}
+.route-directions p,.route-blackspots p{margin:0;color:#84928c;font-size:11px;line-height:1.6}
+.leaflet-popup-content{line-height:1.6;font-size:11px}
+@media(max-width:700px){.route-details-grid{grid-template-columns:1fr}.route-directions ol,.route-blackspots ul{max-height:260px}}
