@@ -99,6 +99,36 @@ export default function RouteMap() {
     }
   }
 
+  useEffect(() => {
+    if (!activeSearch) return;
+    const query = (activeSearch === "from" ? fromText : toText).trim();
+    if (query.length < 3) {
+      if (activeSearch === "from") setFromPlaces([]);
+      else setToPlaces([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      setMessage("");
+      try {
+        const response = await fetch(`${API_URL}/map/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Location search failed.");
+        if (activeSearch === "from") setFromPlaces(data);
+        else setToPlaces(data);
+      } catch (error) {
+        if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Location search failed.");
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fromText, toText, activeSearch]);
+
   function clearRouteDisplay() {
     if (map.current && routeLayer.current) map.current.removeLayer(routeLayer.current);
     if (map.current && startMarker.current) map.current.removeLayer(startMarker.current);
@@ -111,20 +141,6 @@ export default function RouteMap() {
     setRouteInfo(null);
     setSteps([]);
     setBlackspots([]);
-  }
-
-  function usePuneMumbaiSample() {
-    clearRouteDisplay();
-    const pune: Place = { name: "Pune, Maharashtra, India", lat: 18.5204, lon: 73.8567 };
-    const mumbai: Place = { name: "Mumbai, Maharashtra, India", lat: 19.076, lon: 72.8777 };
-    setFromPlace(pune);
-    setToPlace(mumbai);
-    setFromText(pune.name);
-    setToText(mumbai.name);
-    setFromPlaces([]);
-    setToPlaces([]);
-    setActiveSearch(null);
-    setMessage("Sample locations selected. Click Show real road route.");
   }
 
   function choosePlace(which: "from" | "to", place: Place) {
@@ -144,7 +160,7 @@ export default function RouteMap() {
 
   async function showRoute() {
     if (!fromPlace || !toPlace) {
-      setMessage("Search and select both the starting point and destination first.");
+      setMessage("Search any place and select a starting point and destination.");
       return;
     }
     if (!map.current || !mapReady) {
@@ -226,17 +242,17 @@ export default function RouteMap() {
           <div className="route-search-row">
             <div className="route-input-wrap">
               <label htmlFor="route-from"><span className="route-point start"/>From</label>
-              <div className="route-input"><input id="route-from" value={fromText} onChange={(e) => { setFromText(e.target.value); setFromPlace(null); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("from")} placeholder="Search city, area or landmark"/><button type="button" aria-label="Search starting location" onClick={() => searchPlaces("from")}><Search size={17}/></button></div>
+              <div className="route-input"><input id="route-from" value={fromText} onFocus={() => setActiveSearch("from")} onChange={(e) => { setFromText(e.target.value); setFromPlace(null); setActiveSearch("from"); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("from")} placeholder="Search any city, town, village or landmark"/><button type="button" aria-label="Search starting location" onClick={() => searchPlaces("from")}><Search size={17}/></button></div>
               {activeSearch === "from" && fromPlaces.length > 0 && <div className="place-results">{fromPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("from", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
             <button className="swap-route" type="button" onClick={swapLocations} aria-label="Swap start and destination"><ArrowLeftRight size={17}/></button>
             <div className="route-input-wrap">
               <label htmlFor="route-to"><span className="route-point end"/>To</label>
-              <div className="route-input"><input id="route-to" value={toText} onChange={(e) => { setToText(e.target.value); setToPlace(null); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("to")} placeholder="Search destination"/><button type="button" aria-label="Search destination" onClick={() => searchPlaces("to")}><Search size={17}/></button></div>
+              <div className="route-input"><input id="route-to" value={toText} onFocus={() => setActiveSearch("to")} onChange={(e) => { setToText(e.target.value); setToPlace(null); setActiveSearch("to"); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("to")} placeholder="Search any destination"/><button type="button" aria-label="Search destination" onClick={() => searchPlaces("to")}><Search size={17}/></button></div>
               {activeSearch === "to" && toPlaces.length > 0 && <div className="place-results">{toPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("to", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
           </div>
-          <div className="route-actions"><button className="route-sample" type="button" onClick={usePuneMumbaiSample} disabled={searching || routing}>Use sample: Pune → Mumbai</button><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
+          <div className="route-actions"><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> Search places worldwide · OpenStreetMap road network</span></div>
           {!message && !routeInfo && <div className="route-message">Search and select both the starting point and destination first.</div>}{message && <div className="route-message">{message}</div>}
           {routeInfo && <div className="route-summary"><div><small>ROAD DISTANCE</small><b>{routeInfo.distance_km} km</b></div><div><small>ESTIMATED DRIVE</small><b>{routeInfo.duration_min >= 60 ? `${Math.floor(routeInfo.duration_min / 60)}h ${routeInfo.duration_min % 60}m` : `${routeInfo.duration_min} min`}</b></div><span>Route data: {routeInfo.source}</span></div>}
           {routeInfo && <div className="route-legend"><span><i className="legend-route"/> Driving route</span><span><i className="legend-blackspot"/> Official accident blackspot</span><span><i className="legend-start"/> Start / destination</span></div>}
