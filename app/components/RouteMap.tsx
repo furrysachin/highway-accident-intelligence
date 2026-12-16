@@ -99,6 +99,32 @@ export default function RouteMap() {
     }
   }
 
+  async function usePuneMumbaiSample() {
+    setSearching(true);
+    setMessage("");
+    try {
+      const [fromResponse, toResponse] = await Promise.all([
+        fetch(`${API_URL}/map/search?q=${encodeURIComponent("Pune, Maharashtra, India")}`),
+        fetch(`${API_URL}/map/search?q=${encodeURIComponent("Mumbai, Maharashtra, India")}`),
+      ]);
+      if (!fromResponse.ok || !toResponse.ok) throw new Error("Could not load the Pune–Mumbai sample locations.");
+      const fromResults: Place[] = await fromResponse.json();
+      const toResults: Place[] = await toResponse.json();
+      if (!fromResults.length || !toResults.length) throw new Error("Pune or Mumbai could not be found. Please search manually.");
+      setFromPlace(fromResults[0]);
+      setToPlace(toResults[0]);
+      setFromText(fromResults[0].name.split(",").slice(0, 3).join(","));
+      setToText(toResults[0].name.split(",").slice(0, 3).join(","));
+      setFromPlaces([]);
+      setToPlaces([]);
+      setActiveSearch(null);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Sample route setup failed.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   function choosePlace(which: "from" | "to", place: Place) {
     if (which === "from") {
       setFromPlace(place);
@@ -206,7 +232,7 @@ export default function RouteMap() {
               {activeSearch === "to" && toPlaces.length > 0 && <div className="place-results">{toPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("to", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
           </div>
-          <div className="route-actions"><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
+          <div className="route-actions"><button className="route-sample" type="button" onClick={usePuneMumbaiSample} disabled={searching || routing}>Use sample: Pune → Mumbai</button><button className="btn-primary" type="button" onClick={showRoute} disabled={routing || searching || !fromPlace || !toPlace}>{routing ? "Finding route…" : <><Route size={16}/> Show real road route</>}</button><span><LocateFixed size={14}/> OpenStreetMap road network</span></div>
           {!message && !routeInfo && <div className="route-message">Search and select both the starting point and destination first.</div>}{message && <div className="route-message">{message}</div>}
           {routeInfo && <div className="route-summary"><div><small>ROAD DISTANCE</small><b>{routeInfo.distance_km} km</b></div><div><small>ESTIMATED DRIVE</small><b>{routeInfo.duration_min >= 60 ? `${Math.floor(routeInfo.duration_min / 60)}h ${routeInfo.duration_min % 60}m` : `${routeInfo.duration_min} min`}</b></div><span>Route data: {routeInfo.source}</span></div>}
           {routeInfo && <div className="route-legend"><span><i className="legend-route"/> Driving route</span><span><i className="legend-blackspot"/> Official accident blackspot</span><span><i className="legend-start"/> Start / destination</span></div>}
