@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, LocateFixed, MapPin, Route, Search } from "lucide-react";
 
 type Place = { name: string; lat: number; lon: number; type?: string };
-type RouteStep = { instruction: string; road: string; distance_m: number; duration_min: number; type: string; modifier: string };\ntype Blackspot = { name: string; area: string; road: string; lat: number; lon: number; accidents: number; fatalities: number; distance_from_route_km: number };\ntype RouteInfo = { distance_km: number; duration_min: number; source: string };
+type RouteStep = { instruction: string; road: string; distance_m: number; duration_min: number; type: string; modifier: string };
+type Blackspot = { name: string; area: string; road: string; lat: number; lon: number; accidents: number; fatalities: number; distance_from_route_km: number };
+type RouteInfo = { distance_km: number; duration_min: number; source: string };
 
 declare global {
   interface Window { L: any }
@@ -17,7 +19,8 @@ export default function RouteMap() {
   const map = useRef<any>(null);
   const routeLayer = useRef<any>(null);
   const startMarker = useRef<any>(null);
-  const endMarker = useRef<any>(null);\n  const blackspotLayer = useRef<any>(null);
+  const endMarker = useRef<any>(null);
+  const blackspotLayer = useRef<any>(null);
   const [mapReady, setMapReady] = useState(false);
   const [fromText, setFromText] = useState("");
   const [toText, setToText] = useState("");
@@ -29,7 +32,9 @@ export default function RouteMap() {
   const [searching, setSearching] = useState(false);
   const [routing, setRouting] = useState(false);
   const [message, setMessage] = useState("");
-  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);\n  const [steps, setSteps] = useState<RouteStep[]>([]);\n  const [blackspots, setBlackspots] = useState<Blackspot[]>([]);
+  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+  const [steps, setSteps] = useState<RouteStep[]>([]);
+  const [blackspots, setBlackspots] = useState<Blackspot[]>([]);
 
   useEffect(() => {
     if (!mapElement.current) return;
@@ -131,7 +136,8 @@ export default function RouteMap() {
       const L = window.L;
       if (routeLayer.current) map.current.removeLayer(routeLayer.current);
       if (startMarker.current) map.current.removeLayer(startMarker.current);
-      if (endMarker.current) map.current.removeLayer(endMarker.current);\n      if (blackspotLayer.current) map.current.removeLayer(blackspotLayer.current);
+      if (endMarker.current) map.current.removeLayer(endMarker.current);
+      if (blackspotLayer.current) map.current.removeLayer(blackspotLayer.current);
       routeLayer.current = L.geoJSON(data.geometry, {
         style: { color: "#087f73", weight: 6, opacity: 0.88, lineCap: "round", lineJoin: "round" },
       }).addTo(map.current);
@@ -160,7 +166,9 @@ export default function RouteMap() {
           radius: 8, color: "#ffffff", weight: 2, fillColor: "#d33b36", fillOpacity: 0.95,
         }).bindPopup(popup).addTo(blackspotLayer.current);
       });
-      const visibleBounds = routeLayer.current.getBounds();\n      mappedBlackspots.forEach((spot) => visibleBounds.extend([spot.lat, spot.lon]));\n      map.current.fitBounds(visibleBounds, { padding: [35, 35] });
+      const visibleBounds = routeLayer.current.getBounds();
+      mappedBlackspots.forEach((spot) => visibleBounds.extend([spot.lat, spot.lon]));
+      map.current.fitBounds(visibleBounds, { padding: [35, 35] });
       setRouteInfo({ distance_km: data.distance_km, duration_min: data.duration_min, source: data.source });
       setSteps(data.steps || []);
       setBlackspots(mappedBlackspots);
