@@ -36,3 +36,54 @@
 .prediction-result>strong{font-size:42px;margin:12px 0 2px}
 .prediction-result p{font-size:11px;line-height:1.6}
 @media(max-width:560px){.predict-form{padding:18px}.field-grid{grid-template-columns:1fr;gap:13px}.form-actions{align-items:stretch;flex-direction:column-reverse}.form-actions .submit-btn{width:100%}.btn-secondary{width:100%}.form-top{gap:10px}.form-top b{font-size:17px}}
+
+
+/* Real-world route map */
+.route-section{padding-top:82px;padding-bottom:55px}
+.route-panel{border:1px solid var(--line);border-radius:18px;background:#fff;overflow:visible;box-shadow:0 18px 50px #173e3d0b}
+.route-controls{padding:22px 24px 18px;position:relative;z-index:500;background:#fff;border-radius:18px 18px 0 0}
+.route-search-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:14px;align-items:end}
+.route-input-wrap{position:relative;min-width:0}
+.route-input-wrap>label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:#49625b;margin-bottom:8px}
+.route-point{width:9px;height:9px;border-radius:50%;display:inline-block;background:#15966f;box-shadow:0 0 0 4px #15966f1b}
+.route-point.end{background:#e18a45;box-shadow:0 0 0 4px #e18a451b}
+.route-input{height:46px;border:1px solid #dfe8e2;border-radius:10px;display:flex;align-items:center;background:#fbfcfb;overflow:hidden}
+.route-input:focus-within{border-color:#39927d;box-shadow:0 0 0 3px #39927d18;background:#fff}
+.route-input input{min-width:0;width:100%;height:100%;border:0;outline:0;background:transparent;padding:0 13px;font:12px 'DM Sans';color:var(--ink)}
+.route-input input::placeholder{color:#a0ada7}
+.route-input button{width:44px;height:100%;flex-shrink:0;border:0;background:transparent;color:var(--teal);display:grid;place-items:center;cursor:pointer}
+.swap-route{width:38px;height:38px;border:1px solid #e0e9e3;background:#f7faf8;border-radius:10px;color:#53766b;display:grid;place-items:center;cursor:pointer;margin-bottom:4px}
+.swap-route:hover{background:#eaf5ef}
+.place-results{position:absolute;top:75px;left:0;right:0;max-height:220px;overflow:auto;background:#fff;border:1px solid #dfe8e2;border-radius:10px;box-shadow:0 14px 30px #142c3220;z-index:1000;padding:5px}
+.place-results button{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;padding:10px;border:0;border-radius:7px;background:#fff;color:#526b63;font:11px/1.5 'DM Sans';cursor:pointer}
+.place-results button svg{flex-shrink:0;margin-top:1px;color:var(--teal)}
+.place-results button:hover{background:#f0f7f2}
+.route-actions{display:flex;align-items:center;gap:16px;margin-top:17px}
+.route-actions .btn-primary{min-height:43px;padding:11px 16px}
+.route-actions>span{display:flex;align-items:center;gap:6px;font-size:10px;color:#82918b}
+.route-message{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fff5eb;color:#986d3e;font-size:11px}
+.route-summary{display:flex;align-items:center;gap:30px;margin-top:17px;padding:14px 16px;background:#f1f8f3;border:1px solid #deeee3;border-radius:10px}
+.route-summary small,.route-summary b{display:block}
+.route-summary small{font-size:8px;font-weight:800;letter-spacing:1px;color:#769086}
+.route-summary b{font:800 18px Manrope;color:#176e60;margin-top:3px}
+.route-summary>span{margin-left:auto;font-size:9px;color:#82918b}
+.route-map-wrap{border-top:1px solid var(--line);border-radius:0 0 18px 18px;overflow:hidden}
+.route-map{height:550px;width:100%;background:#e9f0eb;z-index:1}
+.route-map .leaflet-control-attribution{font-size:9px}
+.map-note{display:flex;gap:11px;margin-top:16px;padding:15px 17px;border:1px solid #e5ece8;border-radius:11px;background:#f8faf8;color:#60766d}
+.map-note>svg{flex-shrink:0;color:var(--teal);margin-top:1px}
+.map-note p{margin:0;font-size:11px;line-height:1.7}
+.map-note b{color:#36564b}
+.map-attribution{margin:9px 2px 0;color:#98a49e;font-size:9px}
+@media(max-width:700px){
+ .route-section{padding-top:60px}
+ .route-controls{padding:16px}
+ .route-search-row{grid-template-columns:1fr 36px;gap:10px}
+ .route-input-wrap:first-child{grid-column:1 / -1}
+ .route-input-wrap:last-child{grid-column:1 / -1}
+ .swap-route{grid-row:2;grid-column:2;justify-self:end;margin:0}
+ .route-actions{align-items:flex-start;flex-direction:column;gap:10px}
+ .route-summary{gap:16px;flex-wrap:wrap}
+ .route-summary>span{width:100%;margin-left:0}
+ .route-map{height:430px}
+}
