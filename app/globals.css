@@ -114,3 +114,5 @@
 .route-sample{min-height:43px;padding:10px 14px;border:1px solid #cfe1d7;border-radius:9px;background:#f4faf6;color:#287462;font:700 11px 'DM Sans';cursor:pointer}
 .route-sample:hover{background:#e9f5ee}
 .route-sample:disabled{opacity:.55;cursor:not-allowed}
+
+.map-note a{color:#176e60;font-weight:700;text-decoration:underline;text-underline-offset:2px}
