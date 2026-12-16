@@ -24,7 +24,8 @@ The dataset's observed fields include date, weekday, accident time, location cod
 - Macro-F1, weighted-F1, balanced accuracy, per-class precision/recall and confusion matrix.
 - Feature-importance view (permutation importance).
 - Interactive single-record severity-class estimate.
-- FastAPI prediction endpoint after training.
+- FastAPI endpoints for health, model metadata, and real-world place/route lookup.
+- Interactive Next.js map with OpenStreetMap tiles, Nominatim place search and OSRM driving routes.
 - Model artifacts stored locally under `artifacts/`.
 
 ## Quick start
@@ -61,7 +62,9 @@ uvicorn src.api:app --host 127.0.0.1 --port 8000 --reload
 
 - `GET /health`
 - `GET /metadata`
-- `POST /predict`
+- `POST /predict` (model inference endpoint; not exposed as a manual form in the map UI)
+- `GET /map/search?q=Pune` (OpenStreetMap place search)
+- `GET /map/route?start_lat=18.52&start_lon=73.85&end_lat=19.07&end_lon=72.88` (driving route geometry, distance and estimated duration)
 
 Example request (use the exact feature names and values shown by `GET /metadata`):
 
@@ -102,7 +105,9 @@ The Streamlit app can be deployed using Streamlit Community Cloud:
 2. Choose **Create app** and select this repository, the `main` branch and `app.py`.
 3. Deploy. The app downloads the public Zenodo CSV when it starts.
 
-The FastAPI service is a separate process and requires a trained model artifact. Deploy it separately on a Python-compatible host after running the training command, then configure any frontend/API integration to use that service URL. No live deployment URL is claimed by this repository until one is actually created.
+The FastAPI service is a separate process and requires a trained model artifact for model endpoints. It also provides map endpoints that call OpenStreetMap Nominatim for place search and the public OSRM service for driving routes. Configure the frontend `NEXT_PUBLIC_API_URL` to point to this API. Public geocoding/routing services have usage policies and availability limits; production traffic may require a hosted provider.
+
+**Map data limitation:** the current accident CSV contains location codes and chainage but no verified per-incident GPS coordinates. The map therefore shows real mapped roads and routes, not fabricated accident markers. Add accident pins only after a reliable coordinate mapping or authoritative geospatial accident source is obtained.
 
 ## Methodology and validation
 
