@@ -131,10 +131,44 @@ export default function Home() {
         <div className="predict-layout">
           <div className="predict-intro"><div className="predict-icon"><BrainCircuit size={25}/></div><h3>Model inference</h3><p>The trained pipeline applies the same preprocessing used during model development and returns a class estimate with probabilities.</p><div className="mini-feature"><CheckCircle2 size={16}/> Trained preprocessing pipeline</div><div className="mini-feature"><CheckCircle2 size={16}/> Unknown categories handled safely</div><div className="mini-feature"><CheckCircle2 size={16}/> Class probability output</div></div>
           <form className="predict-form" onSubmit={runPrediction}>
-            <div className="form-top"><div><b>Accident record inputs</b><small>Fill available fields; unknown values can be left blank.</small></div><span>{meta?.feature_columns.length ?? 0} features</span></div>
-            {meta ? <div className="field-grid">{meta.feature_columns.map((column) => <label key={column}><span>{pretty(column)}</span><input type={column === "Accident_Location_A_Chainage_km" ? "number" : "text"} step={column === "Accident_Location_A_Chainage_km" ? "any" : undefined} value={values[column] ?? ""} onChange={(e) => setValues((old) => ({...old, [column]: e.target.value}))} placeholder={column === "Accident_Location_A_Chainage_km" ? "e.g. 120.5" : "Enter source code or value"}/></label>)}</div> : <div className="form-placeholder">{loading ? "Waiting for the backend model…" : "Prediction form appears after the ML API is connected."}</div>}
-            <button className="btn-primary submit-btn" type="submit" disabled={!meta || predicting}>{predicting ? <><Loader2 className="spin"/> Estimating…</> : <>Estimate severity class <ArrowUpRight size={16}/></>}</button>
-            {prediction && <div className="prediction-result"><small>ESTIMATED SOURCE SEVERITY CLASS</small><strong>{prediction.predicted_severity_class}</strong><p>{prediction.interpretation}</p>{prediction.class_probabilities && <div className="prob-list">{Object.entries(prediction.class_probabilities).sort((a,b) => b[1]-a[1]).map(([label, probability]) => <div className="prob-row" key={label}><span>Class {label}</span><div><i style={{width: `${probability*100}%`}}/></div><b>{(probability*100).toFixed(1)}%</b></div>)}</div>}</div>}
+            <div className="form-top">
+              <div><span className="form-kicker">MODEL INPUT</span><b>Accident record</b><small>Enter the information available in the source record. Leave unknown fields blank.</small></div>
+              <span className="feature-count">{meta?.feature_columns.length ?? 0} features</span>
+            </div>
+            {meta ? (() => {
+              const groups = [
+                { title: "Time of incident", description: "When was the accident recorded?", icon: <Clock3 size={16}/>, fields: ["Day_of_Week", "Accident_Month", "Accident_Year", "Accident_Hour", "Accident_Minute"] },
+                { title: "Road & location", description: "Where did the incident take place?", icon: <MapPin size={16}/>, fields: ["Accident_Location_A", "Accident_Location_A_Chainage_km", "Accident_Location_A_Chainage_km_RoadSide", "Road_Feature_E", "Road_Condition_F"] },
+                { title: "Accident conditions", description: "What conditions and vehicles were involved?", icon: <ShieldAlert size={16}/>, fields: ["Causes_D", "Weather_Conditions_H", "Vehicle_Type_Involved_J_V1", "Vehicle_Type_Involved_J_V2"] }
+              ];
+              const used = new Set(groups.flatMap((group) => group.fields));
+              const renderField = (column: string) => {
+                const numeric = ["Accident_Location_A_Chainage_km", "Accident_Month", "Accident_Year", "Accident_Hour", "Accident_Minute"].includes(column);
+                const placeholders: Record<string, string> = {
+                  Day_of_Week: "e.g. Monday",
+                  Accident_Location_A: "Enter recorded location",
+                  Accident_Location_A_Chainage_km: "e.g. 120.5",
+                  Accident_Location_A_Chainage_km_RoadSide: "Enter roadside code / value",
+                  Causes_D: "Enter source category or code",
+                  Road_Feature_E: "Enter source category or code",
+                  Road_Condition_F: "Enter source category or code",
+                  Weather_Conditions_H: "Enter source category or code",
+                  Vehicle_Type_Involved_J_V1: "Enter vehicle category or code",
+                  Vehicle_Type_Involved_J_V2: "Enter vehicle category or code",
+                  Accident_Month: "1–12",
+                  Accident_Year: "e.g. 2024",
+                  Accident_Hour: "0–23",
+                  Accident_Minute: "0–59"
+                };
+                return <label className="field-control" key={column}><span>{pretty(column)}</span><input type={numeric ? "number" : "text"} step={column === "Accident_Location_A_Chainage_km" ? "any" : "1"} min={column === "Accident_Month" ? 1 : column === "Accident_Hour" || column === "Accident_Minute" ? 0 : undefined} max={column === "Accident_Month" ? 12 : column === "Accident_Hour" ? 23 : column === "Accident_Minute" ? 59 : undefined} value={values[column] ?? ""} onChange={(e) => setValues((oldValues) => ({...oldValues, [column]: e.target.value}))} placeholder={placeholders[column] || "Enter source value"} /></label>;
+              };
+              return <div className="form-groups">{groups.map((group) => {
+                const fields = group.fields.filter((field) => meta.feature_columns.includes(field));
+                return fields.length ? <section className="input-group" key={group.title}><div className="input-group-heading"><span className="input-group-icon">{group.icon}</span><div><b>{group.title}</b><small>{group.description}</small></div></div><div className="field-grid">{fields.map(renderField)}</div></section> : null;
+              })}{meta.feature_columns.filter((column) => !used.has(column)).length > 0 && <section className="input-group"><div className="input-group-heading"><span className="input-group-icon"><Database size={16}/></span><div><b>Additional model features</b><small>Other fields used by the trained model.</small></div></div><div className="field-grid">{meta.feature_columns.filter((column) => !used.has(column)).map(renderField)}</div></section>}</div>;
+            })() : <div className="form-placeholder">{loading ? "Waiting for the backend model…" : "Prediction form appears after the ML API is connected."}</div>}
+            <div className="form-actions"><button className="btn-secondary" type="button" onClick={() => { setValues(Object.fromEntries((meta?.feature_columns || []).map((column) => [column, ""]))); setPrediction(null); setError(""); }}>Clear fields</button><button className="btn-primary submit-btn" type="submit" disabled={!meta || predicting}>{predicting ? <><Loader2 className="spin"/> Estimating…</> : <>Estimate severity class <ArrowUpRight size={16}/></>}</button></div>
+            {prediction && <div className="prediction-result"><div className="result-heading"><div><small>MODEL OUTPUT</small><h4>Estimated source severity class</h4></div><span className="result-chip">Class {prediction.predicted_severity_class}</span></div><strong>{prediction.predicted_severity_class}</strong><p>{prediction.interpretation}</p>{prediction.class_probabilities && <div className="prob-list">{Object.entries(prediction.class_probabilities).sort((a,b) => b[1]-a[1]).map(([label, probability]) => <div className="prob-row" key={label}><span>Class {label}</span><div><i style={{width: `${probability*100}%`}}/></div><b>{(probability*100).toFixed(1)}%</b></div>)}</div>}</div>}
           </form>
         </div>
       </section>
