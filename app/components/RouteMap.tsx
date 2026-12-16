@@ -99,30 +99,32 @@ export default function RouteMap() {
     }
   }
 
-  async function usePuneMumbaiSample() {
-    setSearching(true);
-    setMessage("");
-    try {
-      const [fromResponse, toResponse] = await Promise.all([
-        fetch(`${API_URL}/map/search?q=${encodeURIComponent("Pune, Maharashtra, India")}`),
-        fetch(`${API_URL}/map/search?q=${encodeURIComponent("Mumbai, Maharashtra, India")}`),
-      ]);
-      if (!fromResponse.ok || !toResponse.ok) throw new Error("Could not load the Pune–Mumbai sample locations.");
-      const fromResults: Place[] = await fromResponse.json();
-      const toResults: Place[] = await toResponse.json();
-      if (!fromResults.length || !toResults.length) throw new Error("Pune or Mumbai could not be found. Please search manually.");
-      setFromPlace(fromResults[0]);
-      setToPlace(toResults[0]);
-      setFromText(fromResults[0].name.split(",").slice(0, 3).join(","));
-      setToText(toResults[0].name.split(",").slice(0, 3).join(","));
-      setFromPlaces([]);
-      setToPlaces([]);
-      setActiveSearch(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Sample route setup failed.");
-    } finally {
-      setSearching(false);
-    }
+  function clearRouteDisplay() {
+    if (map.current && routeLayer.current) map.current.removeLayer(routeLayer.current);
+    if (map.current && startMarker.current) map.current.removeLayer(startMarker.current);
+    if (map.current && endMarker.current) map.current.removeLayer(endMarker.current);
+    if (map.current && blackspotLayer.current) map.current.removeLayer(blackspotLayer.current);
+    routeLayer.current = null;
+    startMarker.current = null;
+    endMarker.current = null;
+    blackspotLayer.current = null;
+    setRouteInfo(null);
+    setSteps([]);
+    setBlackspots([]);
+  }
+
+  function usePuneMumbaiSample() {
+    clearRouteDisplay();
+    const pune: Place = { name: "Pune, Maharashtra, India", lat: 18.5204, lon: 73.8567 };
+    const mumbai: Place = { name: "Mumbai, Maharashtra, India", lat: 19.076, lon: 72.8777 };
+    setFromPlace(pune);
+    setToPlace(mumbai);
+    setFromText(pune.name);
+    setToText(mumbai.name);
+    setFromPlaces([]);
+    setToPlaces([]);
+    setActiveSearch(null);
+    setMessage("Sample locations selected. Click Show real road route.");
   }
 
   function choosePlace(which: "from" | "to", place: Place) {
@@ -209,6 +211,7 @@ export default function RouteMap() {
     setFromText(toText); setToText(fromText);
     setFromPlace(toPlace); setToPlace(fromPlace);
     setFromPlaces([]); setToPlaces([]);
+    clearRouteDisplay();
   }
 
   return (
@@ -222,13 +225,13 @@ export default function RouteMap() {
           <div className="route-search-row">
             <div className="route-input-wrap">
               <label htmlFor="route-from"><span className="route-point start"/>From</label>
-              <div className="route-input"><input id="route-from" value={fromText} onChange={(e) => { setFromText(e.target.value); setFromPlace(null); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("from")} placeholder="Search city, area or landmark"/><button type="button" aria-label="Search starting location" onClick={() => searchPlaces("from")}><Search size={17}/></button></div>
+              <div className="route-input"><input id="route-from" value={fromText} onChange={(e) => { setFromText(e.target.value); setFromPlace(null); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("from")} placeholder="Search city, area or landmark"/><button type="button" aria-label="Search starting location" onClick={() => searchPlaces("from")}><Search size={17}/></button></div>
               {activeSearch === "from" && fromPlaces.length > 0 && <div className="place-results">{fromPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("from", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
             <button className="swap-route" type="button" onClick={swapLocations} aria-label="Swap start and destination"><ArrowLeftRight size={17}/></button>
             <div className="route-input-wrap">
               <label htmlFor="route-to"><span className="route-point end"/>To</label>
-              <div className="route-input"><input id="route-to" value={toText} onChange={(e) => { setToText(e.target.value); setToPlace(null); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("to")} placeholder="Search destination"/><button type="button" aria-label="Search destination" onClick={() => searchPlaces("to")}><Search size={17}/></button></div>
+              <div className="route-input"><input id="route-to" value={toText} onChange={(e) => { setToText(e.target.value); setToPlace(null); clearRouteDisplay(); }} onKeyDown={(e) => e.key === "Enter" && searchPlaces("to")} placeholder="Search destination"/><button type="button" aria-label="Search destination" onClick={() => searchPlaces("to")}><Search size={17}/></button></div>
               {activeSearch === "to" && toPlaces.length > 0 && <div className="place-results">{toPlaces.map((place, i) => <button type="button" key={`${place.lat}-${place.lon}-${i}`} onClick={() => choosePlace("to", place)}><MapPin size={15}/><span>{place.name}</span></button>)}</div>}
             </div>
           </div>
