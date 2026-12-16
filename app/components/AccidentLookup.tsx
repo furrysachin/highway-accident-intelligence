@@ -7,7 +7,7 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://highway-accident-in
 
 type Result = {
   searched_location: string;
-  state_or_ut: string;
+  matched_location: string;
   accidents: number;
   year: number;
   geographic_level: string;
@@ -45,7 +45,7 @@ export default function AccidentLookup() {
     <section className="section shell" id="accident-lookup">
       <div className="section-heading">
         <div><div className="eyebrow dark">INDIA-WIDE ACCIDENT DATA</div><h2>Search a place, <em>see its record.</em></h2></div>
-        <p>Look up an Indian city, district, state or locality and view the latest official geographic total available in this dataset.</p>
+        <p>Search anywhere in India. Official city totals are shown for 50 million-plus cities; other locations fall back to their matched State/UT total.</p>
       </div>
       <div className="route-panel" style={{ padding: 24 }}>
         <div className="route-input" style={{ maxWidth: 720 }}>
@@ -56,7 +56,7 @@ export default function AccidentLookup() {
         {loading && <div className="route-message">Finding location and loading official accident data…</div>}
         {result && <div className="route-summary" style={{ marginTop: 20 }}>
           <div><small>OFFICIAL ACCIDENT TOTAL · {result.year}</small><b>{result.accidents.toLocaleString("en-IN")}</b></div>
-          <div><small>MATCHED STATE / UT</small><b>{result.state_or_ut}</b></div>
+          <div><small>{result.geographic_level === "million_plus_city" ? "OFFICIAL CITY" : "MATCHED STATE / UT"}</small><b>{result.matched_location}</b></div>
           <span><MapPin size={14}/> {result.searched_location}</span>
         </div>}
         {result && <div className="map-note" style={{ marginTop: 16 }}><AlertTriangle size={16}/><p><b>Geographic coverage:</b> {result.note} Source: {result.data_source}. This is not a live or incident-by-incident count.</p></div>}
