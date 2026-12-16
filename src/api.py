@@ -15,6 +15,49 @@ MODEL_PATH = Path("artifacts/severity_model.joblib")
 META_PATH = Path("artifacts/evaluation.json")
 CHAINAGE = "Accident_Location_A_Chainage_km"
 
+# Official Maharashtra Highway Traffic Police blackspots (2021-2023).
+# Coordinates and counts transcribed from the state blackspot report.
+MAHARASHTRA_BLACKSPOTS = [
+    {"name": "Shinde Petrol Pump", "area": "Dehu Road, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.667885, "lon": 73.727253, "accidents": 13, "fatalities": 10},
+    {"name": "Punawale Bridge", "area": "Hinjawadi, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.644608, "lon": 73.736746, "accidents": 10, "fatalities": 9},
+    {"name": "Wakad Naka / Bhujbal Chowk", "area": "Hinjawadi, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.594193, "lon": 73.730166, "accidents": 21, "fatalities": 10},
+    {"name": "Chandani Chowk", "area": "Pune", "road": "NH-48", "lat": 18.507304, "lon": 73.782751, "accidents": 8, "fatalities": 3},
+    {"name": "Audi Showroom", "area": "Hinjawadi, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.54795, "lon": 73.773158, "accidents": 7, "fatalities": 4},
+    {"name": "Rangala Panjab Hotel", "area": "Hinjawadi, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.542772, "lon": 73.7776651, "accidents": 5, "fatalities": 4},
+    {"name": "Sutarwadi Bridge", "area": "Hinjawadi, Pimpri-Chinchwad", "road": "NH-48", "lat": 18.536831, "lon": 73.781259, "accidents": 14, "fatalities": 8},
+    {"name": "Old Mumbai Pune Highway, Kolkhe", "area": "Panvel, Navi Mumbai", "road": "NH-4", "lat": 18.96516, "lon": 73.14013, "accidents": 11, "fatalities": 6},
+    {"name": "Shivshambho Naka Signal", "area": "Panvel, Navi Mumbai", "road": "NH-4", "lat": 18.97911, "lon": 73.11634, "accidents": 6, "fatalities": 4},
+    {"name": "Khidukpada, Mumbra to Panvel", "area": "Kalamboli, Navi Mumbai", "road": "NH-4", "lat": 19.0398461, "lon": 73.1050985, "accidents": 7, "fatalities": 2},
+]
+
+def distance_to_route_m(point_lat: float, point_lon: float, coordinates: list) -> float:
+    """Approximate shortest point-to-polyline distance in metres."""
+    best = float("inf")
+    for (lon1, lat1), (lon2, lat2) in zip(coordinates, coordinates[1:]):
+        mean_lat = math.radians((lat1 + lat2 + point_lat) / 3)
+        scale_x = 111320 * math.cos(mean_lat)
+        scale_y = 110540
+        ax, ay = (lon1 - point_lon) * scale_x, (lat1 - point_lat) * scale_y
+        bx, by = (lon2 - point_lon) * scale_x, (lat2 - point_lat) * scale_y
+        dx, dy = bx - ax, by - ay
+        denom = dx * dx + dy * dy
+        t = 0 if denom == 0 else max(0, min(1, -(ax * dx + ay * dy) / denom))
+        best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+    return best
+
+def format_route_instruction(maneuver: dict, road: str) -> str:
+    kind = maneuver.get("type", "continue").replace("_", " ")
+    modifier = maneuver.get("modifier", "")
+    road_text = road or "the road"
+    if kind == "depart":
+        return f"Start on {road_text}"
+    if kind == "arrive":
+        return "You have arrived at your destination"
+    if kind in {"turn", "new name", "continue", "merge", "fork", "on ramp", "off ramp", "end of road", "roundabout", "rotary", "exit roundabout"}:
+        action = f"{kind} {modifier}".strip()
+        return f"{action.capitalize()} onto {road_text}"
+    return f"Continue on {road_text}"
+
 app = FastAPI(
     title="Indian Highway Accident Severity API",
     version="1.1.0",
@@ -93,7 +136,7 @@ def map_route(
     end_lat: float,
     end_lon: float,
 ):
-    """Return a drivable route from the public OSRM routing service."""
+    """Return driving geometry, turn-by-turn steps and nearby official blackspots."""
     coords = (start_lat, start_lon, end_lat, end_lon)
     if not all(-180 <= value <= 180 for value in coords):
         raise HTTPException(status_code=400, detail="Coordinates are outside valid bounds.")
@@ -106,7 +149,7 @@ def map_route(
         )
         response = requests.get(
             url,
-            params={"overview": "full", "geometries": "geojson", "steps": "false"},
+            params={"overview": "full", "geometries": "geojson", "steps": "true"},
             headers={"User-Agent": "Roadwise-Highway-Accident-Intelligence/1.0"},
             timeout=25,
         )
@@ -115,11 +158,34 @@ def map_route(
         if payload.get("code") != "Ok" or not payload.get("routes"):
             raise HTTPException(status_code=404, detail="No drivable route was found between these places.")
         route = payload["routes"][0]
+        geometry = route["geometry"]
+        route_coords = geometry.get("coordinates", [])
+        steps = []
+        for leg in route.get("legs", []):
+            for step in leg.get("steps", []):
+                maneuver = step.get("maneuver", {})
+                road = step.get("name") or step.get("ref") or "unnamed road"
+                steps.append({
+                    "instruction": format_route_instruction(maneuver, road),
+                    "road": road,
+                    "distance_m": round(step.get("distance", 0)),
+                    "duration_min": round(step.get("duration", 0) / 60, 1),
+                    "type": maneuver.get("type", "continue"),
+                    "modifier": maneuver.get("modifier", ""),
+                })
+        nearby_blackspots = []
+        for spot in MAHARASHTRA_BLACKSPOTS:
+            distance_m = distance_to_route_m(spot["lat"], spot["lon"], route_coords)
+            if distance_m <= 5000:
+                nearby_blackspots.append({**spot, "distance_from_route_km": round(distance_m / 1000, 2)})
         return {
-            "geometry": route["geometry"],
+            "geometry": geometry,
             "distance_km": round(route["distance"] / 1000, 1),
             "duration_min": round(route["duration"] / 60),
             "source": "OpenStreetMap roads via OSRM",
+            "steps": steps,
+            "blackspots": nearby_blackspots,
+            "blackspot_source": "Maharashtra Highway Traffic Police, Black Spots 2021-2023",
         }
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail="Route service is temporarily unavailable.") from exc
