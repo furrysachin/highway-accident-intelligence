@@ -138,6 +138,65 @@ def map_search(q: str):
         raise HTTPException(status_code=502, detail="Location search is temporarily unavailable.") from exc
 
 
+
+# MoRTH Road Accidents in India 2024: State/UT totals (official annual report).
+INDIA_ACCIDENTS_2024 = {
+    "andhra pradesh": 19557, "arunachal pradesh": 277, "assam": 7848,
+    "bihar": 11610, "chhattisgarh": 14857, "goa": 2682, "gujarat": 15588,
+    "haryana": 9806, "himachal pradesh": 2156, "jharkhand": 5196,
+    "karnataka": 43062, "kerala": 48834, "madhya pradesh": 56669,
+    "maharashtra": 36118, "manipur": 299, "meghalaya": 269, "mizoram": 118,
+    "nagaland": 129, "odisha": 12375, "punjab": 6063, "rajasthan": 24838,
+    "sikkim": 149, "tamil nadu": 67526, "telangana": 25986, "tripura": 578,
+    "uttarakhand": 1747, "uttar pradesh": 46052, "west bengal": 13702,
+    "andaman and nicobar islands": 135, "chandigarh": 169,
+    "dadra and nagar haveli and daman and diu": 152, "delhi": 5657,
+    "jammu and kashmir": 5808, "ladakh": 264, "lakshadweep": 0,
+    "puducherry": 1431,
+}
+STATE_ALIASES = {
+    "orissa": "odisha", "nct of delhi": "delhi", "national capital territory of delhi": "delhi",
+    "jammu & kashmir": "jammu and kashmir", "andaman & nicobar islands": "andaman and nicobar islands",
+    "dadra and nagar haveli": "dadra and nagar haveli and daman and diu",
+    "daman and diu": "dadra and nagar haveli and daman and diu",
+}
+
+@app.get("/map/accidents")
+def map_accidents(q: str):
+    """Resolve any Indian place and return the latest available official state-level accident total."""
+    query = q.strip()
+    if len(query) < 3 or len(query) > 120:
+        raise HTTPException(status_code=400, detail="Search must be between 3 and 120 characters.")
+    try:
+        response = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": query, "format": "jsonv2", "limit": 1, "addressdetails": 1, "countrycodes": "in"},
+            headers={"User-Agent": "Roadwise-Highway-Accident-Intelligence/1.0 (educational mapping project)"},
+            timeout=12,
+        )
+        response.raise_for_status()
+        places = response.json()
+        if not places:
+            raise HTTPException(status_code=404, detail="No matching Indian location was found.")
+        place = places[0]
+        address = place.get("address", {})
+        state = (address.get("state") or address.get("state_district") or "").strip()
+        key = state.lower()
+        key = STATE_ALIASES.get(key, key)
+        if key not in INDIA_ACCIDENTS_2024:
+            raise HTTPException(status_code=404, detail="Official 2024 accident totals are not available for this matched state/UT.")
+        return {
+            "searched_location": place.get("display_name", query),
+            "state_or_ut": state,
+            "accidents": INDIA_ACCIDENTS_2024[key],
+            "year": 2024,
+            "geographic_level": "state_or_ut",
+            "data_source": "Ministry of Road Transport and Highways, Road Accidents in India 2024, Table 5.1",
+            "note": "This is the total for the matched State/UT, not a city, district, neighbourhood or road-specific count. The report does not provide GPS coordinates for individual incidents.",
+        }
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Location lookup is temporarily unavailable.") from exc
+
 @app.get("/map/route")
 def map_route(
     start_lat: float,
