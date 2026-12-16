@@ -139,20 +139,39 @@ def map_search(q: str):
 
 
 
-# MoRTH Road Accidents in India 2024: State/UT totals (official annual report).
-INDIA_ACCIDENTS_2024 = {
-    "andhra pradesh": 19557, "arunachal pradesh": 277, "assam": 7848,
-    "bihar": 11610, "chhattisgarh": 14857, "goa": 2682, "gujarat": 15588,
-    "haryana": 9806, "himachal pradesh": 2156, "jharkhand": 5196,
-    "karnataka": 43062, "kerala": 48834, "madhya pradesh": 56669,
-    "maharashtra": 36118, "manipur": 299, "meghalaya": 269, "mizoram": 118,
-    "nagaland": 129, "odisha": 12375, "punjab": 6063, "rajasthan": 24838,
-    "sikkim": 149, "tamil nadu": 67526, "telangana": 25986, "tripura": 578,
-    "uttarakhand": 1747, "uttar pradesh": 46052, "west bengal": 13702,
-    "andaman and nicobar islands": 135, "chandigarh": 169,
-    "dadra and nagar haveli and daman and diu": 152, "delhi": 5657,
-    "jammu and kashmir": 5808, "ladakh": 264, "lakshadweep": 0,
-    "puducherry": 1431,
+# Official MoRTH Road Accidents in India 2025 report: State/UT totals and 50 million-plus cities.
+INDIA_ACCIDENTS_2025 = {
+    "andhra pradesh": 19374, "arunachal pradesh": 254, "assam": 7981,
+    "bihar": 12615, "chhattisgarh": 15470, "goa": 2370, "gujarat": 16204,
+    "haryana": 10352, "himachal pradesh": 1932, "jharkhand": 5708,
+    "karnataka": 43141, "kerala": 49888, "madhya pradesh": 58183,
+    "maharashtra": 36766, "manipur": 321, "meghalaya": 280, "mizoram": 111,
+    "nagaland": 111, "odisha": 12782, "punjab": 6281, "rajasthan": 23820,
+    "sikkim": 144, "tamil nadu": 71221, "telangana": 27236, "tripura": 527,
+    "uttarakhand": 1673, "uttar pradesh": 50769, "west bengal": 15131,
+    "andaman and nicobar islands": 180, "chandigarh": 191,
+    "dadra and nagar haveli and daman and diu": 153, "delhi": 5689,
+    "jammu and kashmir": 5321, "ladakh": 369, "lakshadweep": 4,
+    "puducherry": 1393,
+}
+CITY_ACCIDENTS_2025 = {
+    "agra": 1456, "ahmedabad": 1706, "prayagraj": 1477, "allahabad": 1477,
+    "amritsar": 127, "asansol": 471, "durgapur": 471, "aurangabad": 645,
+    "bengaluru": 5459, "bangalore": 5459, "bhopal": 2867, "chandigarh": 191,
+    "chennai": 4116, "coimbatore": 1196, "delhi": 5689, "dhanbad": 387,
+    "faridabad": 616, "ghaziabad": 1097, "gwalior": 1951, "hyderabad": 3367,
+    "indore": 3502, "jabalpur": 3372, "jaipur": 2859, "jamshedpur": 308,
+    "jodhpur": 660, "kannur": 1709, "kanpur": 1458, "kochi": 3192,
+    "kolkata": 1987, "kollam": 1972, "kota": 375, "kozhikode": 2347,
+    "calicut": 2347, "lucknow": 1714, "ludhiana": 498, "madurai": 647,
+    "malappuram": 3566, "meerut": 1019, "mumbai": 2647, "bombay": 2647,
+    "nagpur": 1173, "nashik": 518, "nasik": 518, "patna": 467,
+    "pune": 1391, "raipur": 2086, "rajkot": 434, "srinagar": 408,
+    "surat": 715, "thiruvananthapuram": 2500, "trivandrum": 2500,
+    "thrissur": 2656, "trichur": 2656, "tiruchirappalli": 581,
+    "trichy": 581, "vadodara": 568, "baroda": 568, "varanasi": 696,
+    "banaras": 696, "vijayawada": 1105, "visakhapatnam": 1267,
+    "vizag": 1267,
 }
 STATE_ALIASES = {
     "orissa": "odisha", "nct of delhi": "delhi", "national capital territory of delhi": "delhi",
@@ -161,9 +180,12 @@ STATE_ALIASES = {
     "daman and diu": "dadra and nagar haveli and daman and diu",
 }
 
+def normalize_place_name(value: str) -> str:
+    return " ".join("".join(ch.lower() if ch.isalnum() else " " for ch in value).split())
+
 @app.get("/map/accidents")
 def map_accidents(q: str):
-    """Resolve any Indian place and return the latest available official state-level accident total."""
+    """Return official 2025 city total where published; otherwise matched State/UT total."""
     query = q.strip()
     if len(query) < 3 or len(query) > 120:
         raise HTTPException(status_code=400, detail="Search must be between 3 and 120 characters.")
@@ -180,19 +202,37 @@ def map_accidents(q: str):
             raise HTTPException(status_code=404, detail="No matching Indian location was found.")
         place = places[0]
         address = place.get("address", {})
+        query_key = normalize_place_name(query)
+        city_candidates = [
+            normalize_place_name(address.get(key, ""))
+            for key in ("city", "town", "municipality", "city_district")
+            if address.get(key)
+        ]
+        city_candidates.append(query_key)
+        city_key = next((candidate for candidate in city_candidates if candidate in CITY_ACCIDENTS_2025), None)
+        if city_key:
+            city_label = city_key.title()
+            return {
+                "searched_location": place.get("display_name", query),
+                "matched_location": city_label,
+                "accidents": CITY_ACCIDENTS_2025[city_key],
+                "year": 2025,
+                "geographic_level": "million_plus_city",
+                "data_source": "Ministry of Road Transport and Highways, Road Accidents in India 2025, Table 6.2",
+                "note": "This is the official reported total for the named million-plus city. It is not a neighbourhood, road-segment or live accident count.",
+            }
         state = (address.get("state") or address.get("state_district") or "").strip()
-        key = state.lower()
-        key = STATE_ALIASES.get(key, key)
-        if key not in INDIA_ACCIDENTS_2024:
-            raise HTTPException(status_code=404, detail="Official 2024 accident totals are not available for this matched state/UT.")
+        state_key = STATE_ALIASES.get(normalize_place_name(state), normalize_place_name(state))
+        if state_key not in INDIA_ACCIDENTS_2025:
+            raise HTTPException(status_code=404, detail="Official 2025 accident totals are not available for the matched location.")
         return {
             "searched_location": place.get("display_name", query),
-            "state_or_ut": state,
-            "accidents": INDIA_ACCIDENTS_2024[key],
-            "year": 2024,
+            "matched_location": state,
+            "accidents": INDIA_ACCIDENTS_2025[state_key],
+            "year": 2025,
             "geographic_level": "state_or_ut",
-            "data_source": "Ministry of Road Transport and Highways, Road Accidents in India 2024, Table 5.1",
-            "note": "This is the total for the matched State/UT, not a city, district, neighbourhood or road-specific count. The report does not provide GPS coordinates for individual incidents.",
+            "data_source": "Ministry of Road Transport and Highways, Road Accidents in India 2025, Table 5.1",
+            "note": "This is the total for the matched State/UT, not a city, district, neighbourhood or road-specific count. City-level official totals are published for 50 million-plus cities.",
         }
     except requests.RequestException as exc:
         raise HTTPException(status_code=502, detail="Location lookup is temporarily unavailable.") from exc
