@@ -160,7 +160,7 @@ export default function RouteMap() {
           radius: 8, color: "#ffffff", weight: 2, fillColor: "#d33b36", fillOpacity: 0.95,
         }).bindPopup(popup).addTo(blackspotLayer.current);
       });
-      map.current.fitBounds(routeLayer.current.getBounds(), { padding: [35, 35] });
+      const visibleBounds = routeLayer.current.getBounds();\n      mappedBlackspots.forEach((spot) => visibleBounds.extend([spot.lat, spot.lon]));\n      map.current.fitBounds(visibleBounds, { padding: [35, 35] });
       setRouteInfo({ distance_km: data.distance_km, duration_min: data.duration_min, source: data.source });
       setSteps(data.steps || []);
       setBlackspots(mappedBlackspots);
