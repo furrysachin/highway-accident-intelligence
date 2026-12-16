@@ -3,7 +3,9 @@ services:
     name: highway-accident-intelligence-api
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python -m src.train
+    # Install dependencies only: Zenodo may block Render build requests (403).
+    # Map/search and map/route do not require the ML training artifact.
+    buildCommand: pip install -r requirements.txt
     startCommand: uvicorn src.api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
