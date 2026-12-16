@@ -110,3 +110,7 @@
 .route-directions p,.route-blackspots p{margin:0;color:#84928c;font-size:11px;line-height:1.6}
 .leaflet-popup-content{line-height:1.6;font-size:11px}
 @media(max-width:700px){.route-details-grid{grid-template-columns:1fr}.route-directions ol,.route-blackspots ul{max-height:260px}}
+
+.route-sample{min-height:43px;padding:10px 14px;border:1px solid #cfe1d7;border-radius:9px;background:#f4faf6;color:#287462;font:700 11px 'DM Sans';cursor:pointer}
+.route-sample:hover{background:#e9f5ee}
+.route-sample:disabled{opacity:.55;cursor:not-allowed}
