@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import RouteMap from "./components/RouteMap";
+import AccidentLookup from "./components/AccidentLookup";
 import { Activity, AlertTriangle, ArrowUpRight, BarChart3, BrainCircuit, CheckCircle2, Clock3, Database, Gauge, Loader2, MapPin, ShieldAlert, Sparkles } from "lucide-react";
 
 type Metadata = {
@@ -127,6 +128,7 @@ export default function Home() {
         </> : <div className="empty-panel"><AlertTriangle size={20}/><div><b>Evaluation is not available yet</b><span>{error || "Deploy the backend service to load model evaluation metrics."}</span></div></div>}
       </div></section>
 
+      <AccidentLookup />
       <RouteMap />
 
       <section className="disclaimer shell"><ShieldAlert size={20}/><div><b>Data coverage and accuracy</b><p>The map uses real OpenStreetMap roads and a public driving-route service. The accident dataset contains historical records with highway location codes and chainage, but does not provide verified GPS coordinates for each incident. Accident pins are intentionally not fabricated. The map is for exploration, not an emergency-response or operational road-safety system.</p></div></section>
